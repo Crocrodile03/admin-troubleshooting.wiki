@@ -1,5 +1,4 @@
-Troubleshooting web réalisé par Cyril Lamand et Gaylor Lamand
-
+Troubleshooting web réalisé le 18/12/2024 par Lamand Cyril 2TL2 et Lamand Gaylor 2TL1
 # Situation n°1
 ## Mise en contexte : 
 
