@@ -103,7 +103,7 @@ Nous allons donc changer cela grâce à la commande nano en éditant le fichier
 ![image](https://github.com/user-attachments/assets/0b7cf2c3-e810-4082-83ca-427a8016f9a6)
 
 
-Après avoir relancé le service apache : "service apache restart"
+Après avoir relancé le service apache : "service apache2 reload"
 
 ![image](https://github.com/user-attachments/assets/10f37c00-e7a7-4b57-87b1-4a9f82662b18)
 
