@@ -30,9 +30,9 @@ Nous allons ensuite faire une capture Wireshark pour vérifier que le trafic qua
 
 ![image](https://github.com/user-attachments/assets/c29f99fb-8ff0-40ac-9cf8-f3264e219029)
 
-Grâce à cette capture nous pouvons voir que le port utilisé pour l'appel de la page blog est le port par défaut donc le port 80 et que la page affiché est la page page principale (on la reconnait avec le WWW entre les balises \<h1\>). A part cela nous ne remarquons aucune autre erreur.
+Grâce à cette capture nous pouvons voir que le port utilisé pour l'appel de la page blog est le port par défaut donc le port 80 et que la page affichée est la page principale (on la reconnait avec le WWW entre les balises \<h1\>). A part cela nous ne remarquons aucune autre erreur.
 
-Nous allons maintenant forcer l'utilisation du port 8000 en le rajoutant le ":8000" a la fin du lien : "links http://blog.woodytoys.lab.:8000"
+Nous allons maintenant forcer l'utilisation du port 8000 en rajoutant le ":8000" à la fin du lien : "links http://blog.woodytoys.lab.:8000"
 
 ![image](https://github.com/user-attachments/assets/161836b2-c5ee-4a3c-b9c8-07dba3d700b6)
 
@@ -40,15 +40,15 @@ Cette fois-ci nous observons la bonne page, la page blog. Nous pouvons donc en d
 
 ## Vérification du diagnostic :
 
-Nous allons maintenant vérifier notre théorie en allant dans le fichier de conf du blog. Ce fichier ce trouve dans le répertoire "/etc/apache2/sites-available/". Pour ne pas se perdre dans le fichier de configuration nous allons directement regarder la ligne qui nous intéresse avec la commande "grep 'VirtualHost' /etc/apache2/sites-available/blog-woodytoys-lab.conf"
+Nous allons maintenant vérifier notre théorie en allant dans le fichier de conf du blog. Ce fichier se trouve dans le répertoire "/etc/apache2/sites-available/". Pour ne pas se perdre dans le fichier de configuration nous allons directement regarder la ligne qui nous intéresse avec la commande "grep 'VirtualHost' /etc/apache2/sites-available/blog-woodytoys-lab.conf"
 
 ![image](https://github.com/user-attachments/assets/8cc2dfe4-8865-4c29-b7ed-9ae3faf2c19a)
 
-La ligne VirtualHost permet de définir un port d'écoute pour une page web, et cette ligne confirme bien notre théorie
+La ligne VirtualHost permet de définir un port d'écoute pour une page web, et cette ligne confirme bien notre théorie.
 
 ## Solution
 Une solution simple serait de changer la valeur du port 8000 par 80 qui comme dit plus haut est le port par défaut d'une page http 1.1.
-(Nous avons changer la valeur en éditant le fichier avec la commande nano)
+(Nous avons changé la valeur en éditant le fichier avec la commande nano)
 
 ![image](https://github.com/user-attachments/assets/2a60325d-b230-4a99-a783-b4ea505f1125)
 
