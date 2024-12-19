@@ -53,3 +53,41 @@ Il faut bien sûr relancer le service pour appliquer la modification.
 
 
 Quand on lance un `ping` vers `www.google.com` et `dhcp.woodytoys.lab`, il n'y a plus aucun problème de résolution de nom et il n'y pas de perte de paquet.
+
+# Situation n°2
+
+## Découverte du problème et premier diagnostic :
+
+Comme dans la situation précédente, je lance tout les services et je teste avec des commandes `ping` depuis un des postes clients vers des adresses locales et publics tels que `8.8.8.8`et `192.168.0.1`.
+
+![image](https://github.com/user-attachments/assets/edf61d37-1644-4eb8-98ab-1787bd68d6f8)
+
+J'essaye ensuite avec des `name serveur` en public et en local donc `ping www.google.com` et ping `dhcp.woodytoys.lab`.
+
+![image](https://github.com/user-attachments/assets/de8b7840-4bf8-4dc4-a28c-cc3bf4b1d39a)
+
+Il n'y a aucun problème pour `ping www.google.com` mais bien pour le dhcp, j'ai donc essayé avec d'autres machines dans le but de voir si c'était seulement le serveur dhcp en local qui avait un problème mais aucun des autres serveur local ne pouvait être `ping`.
+![image](https://github.com/user-attachments/assets/b60b4152-8c19-47bb-8179-cb14d9547d01)
+
+Cette fois-ci l'erreur affichée est `Name or service  not know`.
+
+## Outils de diagnostic :
+
+Vu qu'il n'y a pas de problème pour `ping www.google.com` c'est que le problème vient plutôt du SOA je vais donc effectuer une capture entre le résolveur et le SOA.
+
+![image](https://github.com/user-attachments/assets/b9af0013-9c14-4e9a-af63-cf8eb92e1d14)
+
+![image](https://github.com/user-attachments/assets/1af08b23-2b2b-43b7-984d-dc371fbe4364)
+
+Après avoir effectuer plusieurs `ping` un vers le soa et puis vers le mail on voit qu'il y a un `ICMP Port unreachable`. C'est le SOA (`192.168.0.3`) qui envoi ce message au résolveur (´192.168.0.2`). Le résolveur n'a donc pas reçu ce message soit parce qu'il n'écoute pas sur ce port soit car son port est fermé.
+
+Comme plus haut nous allons profiter du `named -g` pour regarder le type d'erreur le résolveur nous renvoi quand nous avons essayé les différents `ping`.
+
+![image](https://github.com/user-attachments/assets/b7957e4b-eef0-4a94-96b6-40fa1662c81f)
+
+On observe `network unreachable resolving´ ce qui est sûrement à cause d'un problème de connectivité réseau IPv6, le résolveur DNS ne parvient pas à atteindre les serveurs DNS publics.
+
+## Regroupement des informations :
+On peut déduire a une mauvaise configuration du SOA car il ne sait pas répondre aux requête du DNS.
+Il peut y avoir plusieurs erreur, soit le résolveur ne sait pas rediriger correctement les requêtes vers le SOA ou il y a une mauvaise gestion de la zone dans le SOA.
+
