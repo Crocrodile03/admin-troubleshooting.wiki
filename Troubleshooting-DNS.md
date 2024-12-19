@@ -91,9 +91,17 @@ On observe `network unreachable resolving´ ce qui est sûrement à cause d'un p
 On peut en déduire une mauvaise configuration du SOA car il ne sait pas répondre aux requête du DNS.
 Il peut y avoir plusieurs erreurs, soit le résolveur ne sait pas rediriger correctement les requêtes vers le SOA soit il y a une mauvaise gestion de la zone dans le SOA.
 
+Pour vérifier ce défaut de configuration nous allons voir dans le fichier de configuration `/etc/bind/named.conf` du soa.
+
+![393527023-ceec2c42-3ac9-4fd8-93f1-3b127c9b20cc](https://github.com/user-attachments/assets/891f5f2e-0298-4d9a-a693-6e72e4823df9)
+
+
 ## Solution :
 
 Il ne reste plus qu'a modifier le champ `allow-query` en changeant l'adresse `127.0.0.1` en `localhost`. et rajouter l'adresse du soa : `192.168.0.3` dans le `listen-on`.
+
+![393527030-40214347-aa58-45d6-b4cc-696a714bd811](https://github.com/user-attachments/assets/5ae19db7-3a0d-4235-8584-e08975c53cc7)
+
 
 On relance ensuite le service et le problème de `ping` est réglé.
 
@@ -101,19 +109,57 @@ On relance ensuite le service et le problème de `ping` est réglé.
 
 # Situation n°3
 ## Découverte du problème et premier diagnostic :
-Comme dans les situations précédentes, je lance tous les services et je teste avec des commandes `ping` depuis un des postes clients vers des adresses locales et publics tels que `8.8.8.8` et `192.168.0.1`. J'essaye aussi avec les pings `ping soa.woodytoys.lab`et `ping www.woodytoys.lab`
+Comme dans les situations précédentes, je lance tous les services et je teste avec des commandes `ping` depuis un des postes clients vers des adresses locales et publics tels que `1.1.1.1` et `192.168.0.1`. J'essaye aussi avec les pings : `www.google.com` `ping mail.woodytoys.lab`et `ping www.woodytoys.lab`.
+
+![image](https://github.com/user-attachments/assets/0595c506-1f0c-464f-8779-9fa02e908557)
+
+![image](https://github.com/user-attachments/assets/59c803da-869e-4236-8193-874ac5014021)
 
 
-Les `pings` soa.woodytoys.lab` et `www.woodytoys.lab` m'affiche l'erreur `Name or service not known` 
+
+
+Les `pings` mail.woodytoys.lab` et `www.woodytoys.lab` m'affiche l'erreur `Name or service not known` alors que les autres n'ont eu aucun problème.
 
 ## Commande de diagnostic :
 Nous allons tester le SOA et le résolveur avec la commande `dig @192.168.0.3 www.woodytoys.lab`.
+Nous effectuons les `dig` sur le client et le résolveur pour atteindre le serveur de `www.woodytoys.lab`
 
-Le résultat du `dig` est positif parce qu'il  nous montre que le soa fonctionne bien mais on ne trouve pas le nom de domain. C'est donc un problème au niveau de notre résolveur car il ne `forward` pas correctement les requêtes.
+![image](https://github.com/user-attachments/assets/80fde413-dd71-4b68-897a-b5e82caed08c)
+
+![image](https://github.com/user-attachments/assets/485ad960-de34-46c3-baa3-0d87b799b012)
+
+![image](https://github.com/user-attachments/assets/78a33184-55fb-475b-be2f-fc63ed0cd6a6)
+
+
+
+Le résultat du `dig` est positif, nous avons bien un `QUERY` et une `ANSWER` et on voit aussi le `NOERROR` affiché. Par contre il ne trouve pas le nom de domaine. C'est donc un problème au niveau de notre résolveur car il ne `forward` pas correctement les requêtes.
 
 ## Outils de diagnostic :
 Nous allons maintenant utiliser wireshark en effectuant une capture sur le résolveur.
 
+![image](https://github.com/user-attachments/assets/59a2b627-ffdf-4268-b184-1c5bf76c0829)
 
 
-Les réponses des requêtes DNS des adresses IP 192.168.0.11(poste de direction) et 192.168.0.2 (resolver) reviennent avec l'erreur : No such name. Normalement, le resolver communique avec le SOA (192.168.0.3) sauf que dans la trace, l'adresse IP de ce dernier n'apparait pas, d'où l'erreur No such name. Ces erreurs concernent les requêtes IPv4 (A) et IPv6(AAAA). Les adresses IP essayent donc de résoudre les noms mail.woodytoys.lab et www.woodytoys.lab sans y arriver. Cela indique que le serveur DNS ne connaît pas les zones pour woodytoys.lab.
+Les réponses des requêtes DNS des adresses IP `192.168.0.11` (poste de direction) et `192.168.0.2` (résolveur) reviennent avec l'erreur : `No such name`. Normalement, le résolveur communique avec le SOA `192.168.0.3` sauf que dans la trace, l'adresse IP de ce dernier n'apparait pas, d'où l'erreur `No such name`. Ces erreurs concernent les requêtes `IPv4 (A)` et `IPv6(AAAA)`. Les adresses IP essayent donc de résoudre les noms mail.woodytoys.lab et www.woodytoys.lab sans y arriver. Cela indique que le serveur DNS ne connaît pas les zones pour woodytoys.lab.
+
+Un autre problème trouvé grâce à cette capture est la tentative résolution des enregistrements pour mail.woodytoys.lab ratée. Le serveur DNS cherche des informations en amont mais ne trouve rien. Cela indique une configuration incorrecte de la machine cliente (tentative de résolution d'un domaine erroné) et une absence de configuration DNS correcte pour le domaine woodytoys.lab.
+
+
+Nous allons aussi regarder dans les logs du résolveur grâce à la mise en avant plan de la commande `named -g` et nous observons l'erreur `network unreachable resolving`. Encore une fois on vois que le résolveur est incapable de trouver les noms de domaines recherchés.
+
+![image](https://github.com/user-attachments/assets/44b12759-e317-4fd5-949b-f1c73f882cc7)
+
+## Regroupement des informations :
+
+La configuration de `named.conf` du résolveur est incomplète. La partie de zone de woodytoys.lab est manquante.
+
+Les zones de woodytoys n'ont pas été configurées et les services www et mail ne sont donc pas accessibles.
+
+![image](https://github.com/user-attachments/assets/77fb5963-dfde-428a-bcd4-5e1f35f7ede7)
+
+##Solution :
+Pour régler ce problème, il faut configurer les zones `woodytoys.lab` et `0.168.192.in-addr.arpa` dans `named.conf` dans le résolveur.
+
+![image](https://github.com/user-attachments/assets/745267d0-6892-46eb-b2da-467b91772506)
+
+On relance le service et les pings `www.woodytoys.lab` et `mail.woodytoys.lab` fonctionnent correctement.
