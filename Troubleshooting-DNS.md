@@ -91,3 +91,29 @@ On observe `network unreachable resolving´ ce qui est sûrement à cause d'un p
 On peut en déduire une mauvaise configuration du SOA car il ne sait pas répondre aux requête du DNS.
 Il peut y avoir plusieurs erreurs, soit le résolveur ne sait pas rediriger correctement les requêtes vers le SOA soit il y a une mauvaise gestion de la zone dans le SOA.
 
+## Solution :
+
+Il ne reste plus qu'a modifier le champ `allow-query` en changeant l'adresse `127.0.0.1` en `localhost`. et rajouter l'adresse du soa : `192.168.0.3` dans le `listen-on`.
+
+On relance ensuite le service et le problème de `ping` est réglé.
+
+
+
+# Situation n°3
+## Découverte du problème et premier diagnostic :
+Comme dans les situations précédentes, je lance tous les services et je teste avec des commandes `ping` depuis un des postes clients vers des adresses locales et publics tels que `8.8.8.8` et `192.168.0.1`. J'essaye aussi avec les pings `ping soa.woodytoys.lab`et `ping www.woodytoys.lab`
+
+
+Les `pings` soa.woodytoys.lab` et `www.woodytoys.lab` m'affiche l'erreur `Name or service not known` 
+
+## Commande de diagnostic :
+Nous allons tester le SOA et le résolveur avec la commande `dig @192.168.0.3 www.woodytoys.lab`.
+
+Le résultat du `dig` est positif parce qu'il  nous montre que le soa fonctionne bien mais on ne trouve pas le nom de domain. C'est donc un problème au niveau de notre résolveur car il ne `forward` pas correctement les requêtes.
+
+## Outils de diagnostic :
+Nous allons maintenant utiliser wireshark en effectuant une capture sur le résolveur.
+
+
+
+Les réponses des requêtes DNS des adresses IP 192.168.0.11(poste de direction) et 192.168.0.2 (resolver) reviennent avec l'erreur : No such name. Normalement, le resolver communique avec le SOA (192.168.0.3) sauf que dans la trace, l'adresse IP de ce dernier n'apparait pas, d'où l'erreur No such name. Ces erreurs concernent les requêtes IPv4 (A) et IPv6(AAAA). Les adresses IP essayent donc de résoudre les noms mail.woodytoys.lab et www.woodytoys.lab sans y arriver. Cela indique que le serveur DNS ne connaît pas les zones pour woodytoys.lab.
