@@ -157,7 +157,7 @@ Les zones de woodytoys n'ont pas été configurées et les services www et mail 
 
 ![image](https://github.com/user-attachments/assets/77fb5963-dfde-428a-bcd4-5e1f35f7ede7)
 
-##Solution :
+## Solution :
 Pour régler ce problème, il faut configurer les zones `woodytoys.lab` et `0.168.192.in-addr.arpa` dans `named.conf` dans le résolveur.
 
 ![image](https://github.com/user-attachments/assets/745267d0-6892-46eb-b2da-467b91772506)
