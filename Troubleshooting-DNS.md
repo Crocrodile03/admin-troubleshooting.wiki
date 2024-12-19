@@ -5,7 +5,7 @@ Troubleshooting DNS réalisé le 18/12/2024 par Lamand Cyril 2TL2
 "_Le directeur se plaint de problèmes de connexion Internet ou d'accès aux services de l'entreprise.  A vous d'analyser la situation, de collecter les symptômes pour comprendre le problème puis de corriger les configurations._"
 
 ## Découverte du problème et premier diagnostic :
-Pour commencer je lance les différents services sur mes routeurs et je ne remarque aucune anomalie à leur lancement.
+Pour commencer, je lance les différents services sur mes routeurs et je ne remarque aucune anomalie à leur lancement.
 
 J'ai effectué de simples `ping` vers une machine locale, `ping 192.168.0.1` qui correspond à l'adresse ip local du serveur `"DHCP"` et un `ping 8.8.8.8` qui est l'adresse ip du serveur dns de chez google et je n'ai eu aucune perte de paquets dans les deux cas.
 
@@ -19,7 +19,7 @@ J'ai ensuite essayé le `ping` avec leur nom mais cela n'a pas fonctionné (`pin
 
 ![image](https://github.com/user-attachments/assets/c373561b-1239-4278-a177-223d266ea3b5)
 
-On observe directement une erreur liée à la résolution des noms, `Temporary failure in name resolution`. Cela nous permet de savoir que le client est incapable de résoudre les noms de domaines. Ce n'est donc pas un problème de réseau mais bien de server DNS.
+On observe directement une erreur liée à la résolution des noms, `Temporary failure in name resolution`. Cela nous permet de savoir que le client est incapable de résoudre les noms de domaines. Ce n'est donc pas un problème de réseau mais bien de serveur DNS.
 
 ## Outils de diagnostic :
 J'ai ensuite effectué un `ping www.google.com` pendant une capture wireshark dans le but de vérifier si le résolveur recevait bien les requêtes faites par le poste de direction.
@@ -28,7 +28,7 @@ J'ai ensuite effectué un `ping www.google.com` pendant une capture wireshark da
 
 On observe que le `ping` est `"refused"` et que le résolveur essaye de plusieurs manières, même en rajoutant .woodytoys.lab. derrière le ping et cherche aussi bien en ipv4 qu'en ipv6 (A et AAAA).
 
-Quand j'ai lancé le résovleur j'ai utilisé la commande `named -g` qui permet de lancer le service en avant plan et donc on peut voir plusieurs information tels que le type du `ping`.
+Quand j'ai lancé le résovleur, j'ai utilisé la commande `named -g` qui permet de lancer le service en avant plan et donc on peut voir plusieurs informations tel que le type du `ping`.
 
 ![image](https://github.com/user-attachments/assets/8ac54c4b-612f-4eb5-9f10-8e1cb9e33904)
 
@@ -37,7 +37,7 @@ Le type de ce ping est un `allow-query-cache did not match`.
 ## Regroupement des informations
 
 Avec tous les messages d'erreurs qu'on a amassé on peut déduire où se trouve l'erreur dans notre serveur résolveur. On sait qu'on doit regarder dans le named.conf où se trouve la ligne `allow-recursion`.
-On va d'abord jeter un oeil à notre théorie avec la commande `grep -A 5 "allow-recursion" /etc/bind/named.conf` qui permet d'afficher seulement quelques lignes d'un fichier à partir d'un mot-clé.
+On va d'abord jeter un œil à notre théorie avec la commande `grep -A 5 "allow-recursion" /etc/bind/named.conf` qui permet d'afficher seulement quelques lignes d'un fichier à partir d'un mot-clé.
 
 ![image](https://github.com/user-attachments/assets/be5a8c40-24c1-4017-b942-8f82252836ab)
 
@@ -98,7 +98,7 @@ Pour vérifier ce défaut de configuration nous allons voir dans le fichier de c
 
 ## Solution :
 
-Il ne reste plus qu'a modifier le champ `allow-query` en changeant l'adresse `127.0.0.1` en `localhost`. et rajouter l'adresse du soa : `192.168.0.3` dans le `listen-on`.
+Il ne reste plus qu'à modifier le champ `allow-query` en changeant l'adresse `127.0.0.1` en `localhost`. et rajouter l'adresse du soa : `192.168.0.3` dans le `listen-on`.
 
 ![393527030-40214347-aa58-45d6-b4cc-696a714bd811](https://github.com/user-attachments/assets/5ae19db7-3a0d-4235-8584-e08975c53cc7)
 
@@ -118,7 +118,7 @@ Comme dans les situations précédentes, je lance tous les services et je teste 
 
 
 
-Les `pings` mail.woodytoys.lab` et `www.woodytoys.lab` m'affiche l'erreur `Name or service not known` alors que les autres n'ont eu aucun problème.
+Les `pings mail.woodytoys.lab` et `www.woodytoys.lab` affiche l'erreur `Name or service not known` alors que les autres n'ont eu aucun problème.
 
 ## Commande de diagnostic :
 Nous allons tester le SOA et le résolveur avec la commande `dig @192.168.0.3 www.woodytoys.lab`.
@@ -142,10 +142,10 @@ Nous allons maintenant utiliser wireshark en effectuant une capture sur le réso
 
 Les réponses des requêtes DNS des adresses IP `192.168.0.11` (poste de direction) et `192.168.0.2` (résolveur) reviennent avec l'erreur : `No such name`. Normalement, le résolveur communique avec le SOA `192.168.0.3` sauf que dans la trace, l'adresse IP de ce dernier n'apparait pas, d'où l'erreur `No such name`. Ces erreurs concernent les requêtes `IPv4 (A)` et `IPv6(AAAA)`. Les adresses IP essayent donc de résoudre les noms mail.woodytoys.lab et www.woodytoys.lab sans y arriver. Cela indique que le serveur DNS ne connaît pas les zones pour woodytoys.lab.
 
-Un autre problème trouvé grâce à cette capture est la tentative résolution des enregistrements pour mail.woodytoys.lab ratée. Le serveur DNS cherche des informations en amont mais ne trouve rien. Cela indique une configuration incorrecte de la machine cliente (tentative de résolution d'un domaine erroné) et une absence de configuration DNS correcte pour le domaine woodytoys.lab.
+Cette capture nous permet d'identifier un autre problème, en effet la tentative résolution des enregistrements pour mail.woodytoys.lab est ratée. Le serveur DNS cherche des informations en amont mais ne trouve rien. Cela indique une configuration incorrecte de la machine cliente (tentative de résolution d'un domaine erroné) et une absence de configuration DNS correcte pour le domaine woodytoys.lab.
 
 
-Nous allons aussi regarder dans les logs du résolveur grâce à la mise en avant plan de la commande `named -g` et nous observons l'erreur `network unreachable resolving`. Encore une fois on vois que le résolveur est incapable de trouver les noms de domaines recherchés.
+Nous allons aussi regarder dans les logs du résolveur grâce à la mise en avant plan de la commande `named -g` et nous observons l'erreur `network unreachable resolving`. Encore une fois on voit que le résolveur est incapable de trouver les noms de domaines recherchés.
 
 ![image](https://github.com/user-attachments/assets/44b12759-e317-4fd5-949b-f1c73f882cc7)
 
